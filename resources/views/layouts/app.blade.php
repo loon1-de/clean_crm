@@ -100,6 +100,6 @@
     </div>
 
 </body>
-
+<script src="{{ asset('js/crm.js') }}"></script>
 
 </html>

@@ -17,13 +17,12 @@ class DealController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
 
-        $perPage = $request->get('per_page', 10);
-
-        $query = Deal::with('contact')
+        // ✅ Query（不要 get）
+        $query = Deal::with(['contact', 'activities'])
             ->where('tenant_id', $tenantId);
 
-        // 🔍 search
-        if ($request->search) {
+        // 🔍 Search（必须在 get 之前）
+        if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
                 $q->where('title', 'like', '%' . $request->search . '%')
                     ->orWhereHas('contact', function ($q2) use ($request) {
@@ -32,19 +31,16 @@ class DealController extends Controller
             });
         }
 
-        // ✅ pagination
-        $deals = $query->latest()
-            ->paginate($perPage)
-            ->withQueryString();
+        // ✅ 现在才执行
+        $deals = $query->latest()->get();
 
-        // ✅ split by stage (collection)
-        $newDeals = $deals->getCollection()->where('stage', 'new');
-        $progressDeals = $deals->getCollection()->where('stage', 'progress');
-        $wonDeals = $deals->getCollection()->where('stage', 'won');
-        $lostDeals = $deals->getCollection()->where('stage', 'lost');
+        // ✅ Collection 分组（正确）
+        $newDeals = $deals->where('stage', 'new');
+        $progressDeals = $deals->where('stage', 'progress');
+        $wonDeals = $deals->where('stage', 'won');
+        $lostDeals = $deals->where('stage', 'lost');
 
         return view('deals.index', compact(
-            'deals',
             'newDeals',
             'progressDeals',
             'wonDeals',
@@ -139,6 +135,34 @@ class DealController extends Controller
         ]);
 
         return redirect()->route('deals.index');
+    }
+
+    public function updateStage(Request $request, Deal $deal)
+    {
+        if ($deal->tenant_id !== auth()->user()->tenant_id) {
+            abort(403);
+        }
+
+        $request->validate([
+            'stage' => 'required|in:new,progress,won,lost'
+        ]);
+
+        $deal->update([
+            'stage' => $request->stage
+        ]);
+
+        Activity::create([
+            'tenant_id' => auth()->user()->tenant_id,
+            'deal_id' => $deal->id,
+            'type' => 'status_change',
+            'note' => 'Moved to ' . $request->stage,
+        ]);
+
+        if ($request->ajax()) {
+            return response()->json(['success' => true]);
+        }
+
+        return back();
     }
 
     /**

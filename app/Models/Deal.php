@@ -20,8 +20,12 @@ class Deal extends Model
         return $this->belongsTo(Contact::class);
     }
 
+    // public function activities()
+    // {
+    //     return $this->hasMany(Activity::class);
+    // }
     public function activities()
     {
-        return $this->hasMany(Activity::class);
+        return $this->hasMany(Activity::class)->latest();
     }
 }

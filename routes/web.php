@@ -1,40 +1,82 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DealController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ActivityController;
 
-use Illuminate\Support\Facades\Route;
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+*/
 
+// Landing
 Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+/*
+|--------------------------------------------------------------------------
+| Auth Routes
+|--------------------------------------------------------------------------
+*/
 
-Route::middleware('auth')->group(function () {
+require __DIR__ . '/auth.php';
+
+/*
+|--------------------------------------------------------------------------
+| Protected Routes
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth'])->group(function () {
+
+    /*
+    |--------------------------------------------------------------------------
+    | Dashboard
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->name('dashboard');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Profile
+    |--------------------------------------------------------------------------
+    */
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    /*
+    |--------------------------------------------------------------------------
+    | Contacts
+    |--------------------------------------------------------------------------
+    */
     Route::resource('contacts', ContactController::class);
 
-    Route::resource('deals', DealController::class)->middleware('auth');
+    /*
+    |--------------------------------------------------------------------------
+    | Deals
+    |--------------------------------------------------------------------------
+    */
+    Route::resource('deals', DealController::class);
 
-    Route::get('/dashboard', [DashboardController::class, 'index'])
-        ->middleware(['auth'])
-        ->name('dashboard');
+    // 🔥 AJAX: Update stage
+    Route::patch('/deals/{deal}/stage', [DealController::class, 'updateStage'])
+        ->name('deals.updateStage');
 
-    Route::get('/activities/create/{deal}', [ActivityController::class, 'create'])
-        ->name('activities.create')
-        ->middleware('auth');
+    /*
+    |--------------------------------------------------------------------------
+    | Activities
+    |--------------------------------------------------------------------------
+    */
+
+    // 🔥 AJAX / normal submit
     Route::post('/activities', [ActivityController::class, 'store'])
-        ->name('activities.store')
-        ->middleware('auth');
+        ->name('activities.store');
 });
-
-require __DIR__ . '/auth.php';

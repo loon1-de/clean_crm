@@ -31,31 +31,68 @@ class ActivityController extends Controller
     /**
      * Store a newly created resource in storage.
      */
+    // public function store(Request $request)
+    // {
+    //     $request->validate([
+    //         'deal_id' => 'required',
+    //         'type' => 'required',
+    //         'note' => 'nullable',
+    //     ]);
+
+    //     Activity::create([
+    //         'tenant_id' => auth()->user()->tenant_id,
+    //         'deal_id' => $request->deal_id,
+    //         'type' => $request->type,
+    //         'note' => $request->note,
+    //     ]);
+
+    //     return redirect()->route('deals.index')->with('success', 'Activity created successfully');
+    // }
     public function store(Request $request)
     {
         $request->validate([
             'deal_id' => 'required',
-            'type' => 'required',
-            'note' => 'nullable',
+            'note' => 'required|string|max:255',
         ]);
 
-        Activity::create([
+        $deal = Deal::findOrFail($request->deal_id);
+
+        if ($deal->tenant_id !== auth()->user()->tenant_id) {
+            abort(403);
+        }
+
+        $activity = Activity::create([
             'tenant_id' => auth()->user()->tenant_id,
-            'deal_id' => $request->deal_id,
-            'type' => $request->type,
+            'deal_id' => $deal->id,
+            'type' => 'note',
             'note' => $request->note,
         ]);
 
-        return redirect()->route('deals.index')->with('success', 'Activity created successfully');
+        // 🔥 AJAX response
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'note' => $activity->note,
+                'time' => $activity->created_at->format('H:i')
+            ]);
+        }
+
+        return back()->with('success', 'Note added');
     }
 
 
     /**
      * Display the specified resource.
      */
-    public function show(Activity $activity)
+    public function show($id)
     {
-        //
+        $deal = Deal::where('tenant_id', auth()->user()->tenant_id)
+            ->with(['contact', 'activities' => function ($q) {
+                $q->latest();
+            }])
+            ->findOrFail($id);
+
+        return view('deals.show', compact('deal'));
     }
 
     /**
@@ -72,6 +109,12 @@ class ActivityController extends Controller
     public function update(Request $request, Activity $activity)
     {
         //
+        Activity::create([
+            'tenant_id' => auth()->user()->tenant_id,
+            'deal_id' => $deal->id,
+            'type' => 'status_change',
+            'note' => 'Changed to ' . $request->stage,
+        ]);
     }
 
     /**

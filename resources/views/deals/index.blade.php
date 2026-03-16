@@ -19,8 +19,6 @@
                 placeholder="Search deals..."
                 class="border rounded px-3 py-2 w-64">
 
-            <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
-
             <button class="bg-blue-500 text-white px-4 py-2 rounded">
                 Search
             </button>
@@ -42,7 +40,7 @@
             'lost' => $lostDeals
             ] as $stage => $stageDeals)
 
-            <div class="bg-white border rounded shadow-sm">
+            <div class="bg-white border rounded shadow-sm flex flex-col">
 
                 <!-- Header -->
                 <div class="border-b px-3 py-2 bg-gray-50 flex justify-between">
@@ -55,12 +53,13 @@
                 </div>
 
                 <!-- Body -->
-                <div class="p-3 space-y-3 min-h-[200px]">
+                <div class="p-3 space-y-3 max-h-[70vh] overflow-y-auto">
 
                     @forelse($stageDeals as $deal)
 
-                    <div class="border rounded p-3 hover:shadow">
+                    <div class="border rounded p-3 hover:shadow transition">
 
+                        <!-- Title -->
                         <div class="font-medium">
                             <a href="{{ route('deals.show', $deal->id) }}"
                                 class="text-blue-600 hover:underline">
@@ -68,19 +67,58 @@
                             </a>
                         </div>
 
+                        <!-- Contact -->
                         <div class="text-xs text-gray-500">
                             {{ $deal->contact->name ?? '-' }}
                         </div>
 
+                        <!-- Amount -->
                         <div class="mt-1 text-sm font-semibold">
                             RM {{ number_format($deal->amount, 2) }}
                         </div>
 
+                        <!-- Stage Update -->
+                        <form method="POST" action="{{ route('deals.updateStage', $deal->id) }}" class="mt-2">
+                            @csrf
+                            @method('PATCH')
+
+                            <select name="stage"
+                                onchange="this.form.submit()"
+                                class="text-xs border rounded px-2 py-1 w-full">
+
+                                <option value="new" {{ $deal->stage == 'new' ? 'selected' : '' }}>New</option>
+                                <option value="progress" {{ $deal->stage == 'progress' ? 'selected' : '' }}>Progress</option>
+                                <option value="won" {{ $deal->stage == 'won' ? 'selected' : '' }}>Won</option>
+                                <option value="lost" {{ $deal->stage == 'lost' ? 'selected' : '' }}>Lost</option>
+
+                            </select>
+                        </form>
+
+                        <!-- 🔥 Add Note -->
+                        <form method="POST" action="{{ route('activities.store') }}" class="mt-2 flex gap-1">
+                            @csrf
+
+                            <input type="hidden" name="deal_id" value="{{ $deal->id }}">
+
+                            <input
+                                type="text"
+                                name="note"
+                                placeholder="+ Note..."
+                                class="flex-1 text-xs border rounded px-2 py-1"
+                                required>
+
+                            <button type="submit"
+                                class="text-xs bg-gray-200 px-2 rounded">
+                                Add
+                            </button>
+                        </form>
+
+                        <!-- Actions -->
                         <div class="mt-2 flex justify-between text-xs">
 
-                            <a href="{{ route('activities.create', $deal->id) }}"
+                            <a href="{{ route('deals.show', $deal->id) }}"
                                 class="text-green-600 hover:underline">
-                                + Activity
+                                View
                             </a>
 
                             <a href="{{ route('deals.edit', $deal->id) }}"
@@ -103,65 +141,6 @@
             </div>
 
             @endforeach
-
-        </div>
-
-        <!-- Pagination -->
-        <div class="mt-6 p-4 flex justify-between items-center text-sm">
-
-            <!-- Showing -->
-            <div class="text-gray-500">
-                Showing
-                {{ $deals->firstItem() ?? 0 }}
-                -
-                {{ $deals->lastItem() ?? 0 }}
-                of
-                {{ $deals->total() }}
-            </div>
-
-            <!-- Controls -->
-            <div class="flex items-center gap-4">
-
-                <!-- Per Page -->
-                <form method="GET" action="{{ route('deals.index') }}">
-
-                    <input type="hidden" name="search" value="{{ request('search') }}">
-
-                    <select name="per_page"
-                        onchange="this.form.submit()"
-                        class="border rounded px-2 py-1 text-sm">
-
-                        @foreach([10,20,50,100] as $size)
-                        <option value="{{ $size }}"
-                            {{ request('per_page', 10) == $size ? 'selected' : '' }}>
-                            {{ $size }} / page
-                        </option>
-                        @endforeach
-
-                    </select>
-
-                </form>
-
-                <!-- Prev -->
-                <a href="{{ $deals->previousPageUrl() ?? '#' }}"
-                    class="px-3 py-1 border rounded
-                    {{ $deals->onFirstPage() ? 'text-gray-400 pointer-events-none' : '' }}">
-                    Prev
-                </a>
-
-                <!-- Page -->
-                <span class="px-3 py-1 border rounded bg-gray-100">
-                    {{ $deals->currentPage() }}
-                </span>
-
-                <!-- Next -->
-                <a href="{{ $deals->nextPageUrl() ?? '#' }}"
-                    class="px-3 py-1 border rounded
-                    {{ !$deals->hasMorePages() ? 'text-gray-400 pointer-events-none' : '' }}">
-                    Next
-                </a>
-
-            </div>
 
         </div>
 

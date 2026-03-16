@@ -13,10 +13,14 @@ return new class extends Migration
     {
         Schema::create('activities', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('tenant_id')->constrained()->onDelete('cascade');
-            $table->foreignId('deal_id')->constrained()->onDelete('cascade');
-            $table->string('type'); // call, meeting, note
+
+            $table->unsignedBigInteger('tenant_id');
+
+            $table->foreignId('deal_id')->constrained()->cascadeOnDelete();
+
+            $table->string('type');
             $table->text('note')->nullable();
+
             $table->timestamps();
         });
     }
