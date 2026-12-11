@@ -93,7 +93,7 @@ class ContactController extends Controller
 
 
     /**
-     * Remove the specified resource from storage.
+     * Archive the specified contact.
      */
     public function destroy(Contact $contact)
     {
@@ -103,6 +103,6 @@ class ContactController extends Controller
 
         $contact->delete();
 
-        return redirect()->route('contacts.index')->with('success', 'Contact deleted');;
+        return redirect()->route('contacts.index')->with('success', 'Contact archived');
     }
 }

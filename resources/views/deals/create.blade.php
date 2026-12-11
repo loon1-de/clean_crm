@@ -42,10 +42,9 @@
 
             <!-- Stage -->
             <select name="stage" class="border p-2 w-full mb-2">
-                <option value="new">New</option>
-                <option value="progress">In Progress</option>
-                <option value="won">Won</option>
-                <option value="lost">Lost</option>
+                @foreach(\App\Models\Deal::STAGES as $value => $label)
+                <option value="{{ $value }}" @selected(old('stage', 'new') === $value)>{{ $label }}</option>
+                @endforeach
             </select>
 
             <button type="submit"

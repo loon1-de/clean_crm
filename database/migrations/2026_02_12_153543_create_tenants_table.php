@@ -25,14 +25,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Schema::dropIfExists('tenants');
-
-        Schema::create('tenants', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            $table->string('email')->nullable();
-            $table->string('plan')->default('trial');
-            $table->timestamps();
-        });
+        Schema::dropIfExists('tenants');
     }
 };

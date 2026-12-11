@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Deal extends Model
 {
+    public const STAGES = [
+        'new' => 'New',
+        'progress' => 'In Progress',
+        'won' => 'Won',
+        'lost' => 'Lost',
+    ];
+
     protected $fillable = [
         'tenant_id',
         'contact_id',
@@ -14,10 +21,9 @@ class Deal extends Model
         'stage',
     ];
 
-    // add relation
     public function contact()
     {
-        return $this->belongsTo(Contact::class);
+        return $this->belongsTo(Contact::class)->withTrashed();
     }
 
     public function activities()
