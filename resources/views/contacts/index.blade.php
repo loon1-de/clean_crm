@@ -52,14 +52,13 @@
                                         Edit
                                     </a>
 
-                                    <!-- Delete -->
                                     <form action="{{ route('contacts.destroy', $contact->id) }}" method="POST">
                                         @csrf
                                         @method('DELETE')
 
-                                        <button onclick="return confirm('Are you sure to delete this contact?')" "
-                                            class=" text-red-500 hover:underline">
-                                            Delete
+                                        <button type="submit" onclick="return confirm('Archive this contact? Its deals and activity history will be kept.')"
+                                            class="text-red-500 hover:underline">
+                                            Archive
                                         </button>
                                     </form>
 

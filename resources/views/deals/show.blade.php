@@ -43,7 +43,7 @@
             <div>
                 <span class="text-gray-500">Contact:</span>
                 <span class="font-semibold">
-                    {{ $deal->contact->name }}
+                    {{ $deal->contact?->name ?? 'Contact unavailable' }}
                 </span>
             </div>
 

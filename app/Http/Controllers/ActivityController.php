@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Activity;
 use App\Models\Deal;
-use App\Models\Contact;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ActivityController extends Controller
 {
@@ -33,18 +33,14 @@ class ActivityController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'deal_id' => 'required',
+        $tenantId = $request->user()->tenant_id;
+        $attributes = $request->validate([
+            'deal_id' => ['required', 'integer', Rule::exists('deals', 'id')->where('tenant_id', $tenantId)],
             'type' => 'required',
             'note' => 'nullable',
         ]);
 
-        Activity::create([
-            'tenant_id' => auth()->user()->tenant_id,
-            'deal_id' => $request->deal_id,
-            'type' => $request->type,
-            'note' => $request->note,
-        ]);
+        Activity::create(['tenant_id' => $tenantId, ...$attributes]);
 
         return redirect()->route('deals.index')->with('success', 'Activity created successfully');
     }

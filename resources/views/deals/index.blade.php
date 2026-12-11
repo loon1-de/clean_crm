@@ -39,7 +39,10 @@
                         </div>
 
                         <div class="text-xs text-gray-500">
-                            {{ $deal->contact->name }}
+                            {{ $deal->contact?->name ?? 'Contact unavailable' }}
+                            @if($deal->stage !== 'new')
+                            <span> (choose a stage)</span>
+                            @endif
                         </div>
 
                         <div class="mt-1 text-sm font-semibold">
@@ -95,7 +98,7 @@
                         </div>
 
                         <div class="text-xs text-gray-500">
-                            {{ $deal->contact->name }}
+                            {{ $deal->contact?->name ?? 'Contact unavailable' }}
                         </div>
 
                         <div class="mt-1 text-sm font-semibold">
@@ -151,7 +154,7 @@
                         </div>
 
                         <div class="text-xs text-gray-500">
-                            {{ $deal->contact->name }}
+                            {{ $deal->contact?->name ?? 'Contact unavailable' }}
                         </div>
 
                         <div class="mt-1 text-sm font-semibold text-green-600">
@@ -207,7 +210,7 @@
                         </div>
 
                         <div class="text-xs text-gray-500">
-                            {{ $deal->contact->name }}
+                            {{ $deal->contact?->name ?? 'Contact unavailable' }}
                         </div>
 
                         <div class="mt-1 text-sm font-semibold text-red-500">

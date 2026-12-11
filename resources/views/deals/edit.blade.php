@@ -33,8 +33,8 @@
 
             <select name="contact_id" class="border p-2 w-full mb-2">
                 @foreach($contacts as $contact)
-                <option value="{{ $contact->id }}" {{ $deal->contact_id == $contact->id ? 'selected' : '' }}>
-                    {{ $contact->name }}
+                <option value="{{ $contact->id }}" @selected(old('contact_id', $deal->contact_id) == $contact->id)>
+                    {{ $contact->name }}{{ $contact->trashed() ? ' (archived)' : '' }}
                 </option>
                 @endforeach
             </select>
@@ -42,10 +42,9 @@
             <input type="number" name="amount" value="{{ $deal->amount }}" class="border p-2 w-full mb-2">
 
             <select name="stage" class="border p-2 w-full mb-2">
-                <option value="new" {{ $deal->stage == 'new' ? 'selected' : '' }}>New</option>
-                <option value="progress" {{ $deal->stage == 'progress' ? 'selected' : '' }}>In Progress</option>
-                <option value="won" {{ $deal->stage == 'won' ? 'selected' : '' }}>Won</option>
-                <option value="lost" {{ $deal->stage == 'lost' ? 'selected' : '' }}>Lost</option>
+                @foreach(\App\Models\Deal::STAGES as $value => $label)
+                <option value="{{ $value }}" @selected(old('stage', $deal->stage) === $value)>{{ $label }}</option>
+                @endforeach
             </select>
             <button type="submit"
                 onclick="this.disabled=true; this.innerText='Saving...'; this.form.submit();"

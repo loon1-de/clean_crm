@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Deal;
 use App\Models\Contact;
 use App\Models\Activity;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class DealController extends Controller
 {
@@ -15,12 +18,15 @@ class DealController extends Controller
      */
     public function index()
     {
-        $deals = Deal::where('tenant_id', auth()->user()->tenant_id)->get();
+        $tenantId = auth()->user()->tenant_id;
+        $deals = Deal::where('tenant_id', $tenantId)
+            ->with(['contact' => fn ($query) => $query->where('tenant_id', $tenantId)])
+            ->get();
 
-        $newDeals = $deals->where('stage', 'new');
-        $progressDeals = $deals->where('stage', 'progress');
-        $wonDeals = $deals->where('stage', 'won');
-        $lostDeals = $deals->where('stage', 'lost');
+        $newDeals = $deals->whereNotInStrict('stage', ['progress', 'won', 'lost']);
+        $progressDeals = $deals->whereStrict('stage', 'progress');
+        $wonDeals = $deals->whereStrict('stage', 'won');
+        $lostDeals = $deals->whereStrict('stage', 'lost');
 
         return view('deals.index', compact(
             'newDeals',
@@ -45,22 +51,9 @@ class DealController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'title' => 'required',
-            'contact_id' => 'required',
-            'amount' => 'nullable|numeric',
-            'stage' => 'required',
-        ]);
+        $this->saveDeal($request);
 
-        Deal::create([
-            'tenant_id' => auth()->user()->tenant_id,
-            'contact_id' => $request->contact_id,
-            'title' => $request->title,
-            'amount' => $request->amount ?? 0,
-            'stage' => $request->stage,
-        ]);
-
-        return redirect()->route('deals.index')->with('success', 'Deal created successfully');;
+        return redirect()->route('deals.index')->with('success', 'Deal created successfully');
     }
 
     /**
@@ -68,11 +61,12 @@ class DealController extends Controller
      */
     public function show($id)
     {
-        $deal = Deal::where('tenant_id', auth()->user()->tenant_id)
-            ->with('contact')
+        $tenantId = auth()->user()->tenant_id;
+        $deal = Deal::where('tenant_id', $tenantId)
+            ->with(['contact' => fn ($query) => $query->where('tenant_id', $tenantId)])
             ->findOrFail($id);
 
-        $activities = Activity::where('tenant_id', auth()->user()->tenant_id)
+        $activities = Activity::where('tenant_id', $tenantId)
             ->where('deal_id', $deal->id)
             ->latest()
             ->get();
@@ -88,7 +82,10 @@ class DealController extends Controller
         $deal = Deal::where('tenant_id', auth()->user()->tenant_id)
             ->findOrFail($id);
 
-        $contacts = Contact::where('tenant_id', auth()->user()->tenant_id)->get();
+        $contacts = Contact::withTrashed()
+            ->where('tenant_id', $deal->tenant_id)
+            ->where(fn (Builder $query) => $query->whereNull('deleted_at')->orWhere('id', $deal->contact_id))
+            ->get();
 
         return view('deals.edit', compact('deal', 'contacts'));
     }
@@ -98,22 +95,7 @@ class DealController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $deal = Deal::where('tenant_id', auth()->user()->tenant_id)
-            ->findOrFail($id);
-
-        $request->validate([
-            'title' => 'required',
-            'contact_id' => 'required',
-            'amount' => 'nullable|numeric',
-            'stage' => 'required',
-        ]);
-
-        $deal->update([
-            'contact_id' => $request->contact_id,
-            'title' => $request->title,
-            'amount' => $request->amount ?? 0,
-            'stage' => $request->stage,
-        ]);
+        $this->saveDeal($request, $id);
 
         return redirect()->route('deals.index');
     }
@@ -129,5 +111,35 @@ class DealController extends Controller
         $deal->delete();
 
         return redirect()->route('deals.index');
+    }
+
+    private function saveDeal(Request $request, ?string $id = null): void
+    {
+        $tenantId = $request->user()->tenant_id;
+
+        DB::transaction(function () use ($request, $tenantId, $id) {
+            $deal = $id === null
+                ? new Deal(['tenant_id' => $tenantId])
+                : Deal::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($id);
+
+            $attributes = $request->validate([
+                'title' => ['required', 'string', 'max:255'],
+                'contact_id' => ['required', 'integer'],
+                'amount' => ['nullable', 'numeric'],
+                'stage' => ['required', Rule::in(array_keys(Deal::STAGES))],
+            ]);
+
+            $contact = Contact::withTrashed()
+                ->where('tenant_id', $tenantId)
+                ->lockForUpdate()
+                ->find($attributes['contact_id']);
+
+            if ($contact === null || ($contact->trashed() && (string) $contact->id !== (string) $deal->contact_id)) {
+                throw ValidationException::withMessages(['contact_id' => 'Select an active contact in your workspace.']);
+            }
+
+            $attributes['amount'] ??= 0;
+            $deal->fill($attributes)->save();
+        }, 3);
     }
 }
